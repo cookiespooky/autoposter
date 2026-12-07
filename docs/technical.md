@@ -98,7 +98,13 @@ or `after N sec` delays that part, up to 15 minutes. Other networks join the par
 Threads media may be embedded as `![[path/image.jpg]]` or `![](https://...)`. One item creates an image or video
 post; several items create a carousel in order, up to 20 mixed items. Images are JPEG/PNG up to 8 MB. Videos are
 MP4/MOV up to 1 GB and five minutes. Local media must be inside `post_media_dir`; its public URL is formed from
-`post_media_url`. `post_media_deny` blocks named files. Threads requires public URLs.
+`post_media_url`. `post_media_deny` blocks named files.
+
+Threads takes no file from the computer: Meta's servers download every item from its address, so the address must
+be public and reachable from them; plain `http://` works. `post check` requests the address from this computer and
+cannot tell whether Meta reaches it. When Meta cannot download a file, the container ends as `ERROR` with
+`FAILED_DOWNLOADING_VIDEO` or, more often, with `UNKNOWN`; the post is not published and stays in the queue. A host
+in a country where Meta is blocked and a private repository (the GitHub Actions storage included) both fail this way.
 
 After a successful publish, Autoposter writes `published_<network>: <url>` into frontmatter and records the same
 result in `<state>/posts.json`. Once every network succeeds, the note moves to `posts/published/`.
@@ -126,6 +132,9 @@ Secret files contain one unquoted line and should be mode 600:
 The Threads token and app secret are taken from the process environment first, then from
 `.autoposter/keys/keys.env` and the storage `.env`, and from the file last. Public account identifiers stay in
 `autoposter.yaml`.
+
+Meta revokes every token of an account when its password changes; the API then answers `The session has been
+invalidated…`. A revoked token cannot be refreshed: run `threads authorize` again.
 
 ## State and feedback loop
 

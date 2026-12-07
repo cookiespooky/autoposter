@@ -85,6 +85,20 @@ run these steps from a country where Meta is blocked.
 For a second Threads account add it as another tester (steps 4–5) and run
 `autoposter threads authorize --account <name>`.
 
+### If sign-in does not work
+
+- **`The session has been invalidated because the user changed their password`.** Meta revokes every token when
+  the account's password changes. `threads refresh` cannot renew a revoked token: repeat step 8.
+- **`URL blocked … the redirect URI is not whitelisted` (error 1349168)** in Meta's window. The app has no
+  `https://localhost/` in **Redirect Callback URLs** (step 3) — an app created earlier for Meta's token generator
+  usually has none — or the ID entered is the Facebook app ID instead of the **Threads app ID**. For the second case
+  delete `threads-app-id` and `threads-app-secret` in `.autoposter/keys/` and run the command again.
+- **Meta refuses the sign-in on this computer** («We restrict certain activity to protect our community»). Do not
+  repeat the attempt. Run `autoposter threads authorize`, keep the terminal open and open the printed address on
+  another device where the owner is already signed in to that Threads account, in a browser rather than the Threads
+  app. After access is allowed, the owner copies the whole `https://localhost/?code=…` address from that device into
+  the terminal.
+
 For GitHub Actions run steps 1–9 on a computer first, then put the token and the app secret into the repository's
 Secrets `THREADS_TOKEN` and `THREADS_APP_SECRET` and delete the local copies if the computer is not the owner's.
 
@@ -110,6 +124,24 @@ or empty account and keep the profile from the owner's answers.
 2. Run `autoposter post check` and fix format errors only.
 3. Show the owner the text, time, and networks. Only the owner chooses which drafts become `approved: yes`.
 4. Run `autoposter post run --dry-run` and stop before sending.
+
+### Images and video
+
+Ask once whether the posts will carry images or video. If not, skip this.
+
+Threads downloads media from a public address and takes no file from the computer, so the owner needs a place on
+the internet that Meta's servers can reach: their own site or server, or a file hosting that gives a direct link to
+the file. A plain `http://` address works. A host in a country where Meta is blocked does not, and neither does a
+private repository — including the storage repository used with GitHub Actions.
+
+1. Ask where the owner can publish files. Either put the direct link into the post as `![](https://…)`, or set
+   `post_media_dir` (a folder in the storage) and `post_media_url` (the public address of that folder) in
+   `autoposter.yaml` and embed local files as `![[media/picture.jpg]]`. Uploading the files is the owner's step.
+2. Run `autoposter post check`: it refuses a missing file, a wrong format or size, and an address that does not
+   open. It opens the address from this computer only and cannot tell whether Meta reaches it.
+3. The first post with media is the real test. `Threads rejected container …: ERROR UNKNOWN` means Meta could not
+   download the file: move it to another host and change the address in the post. Nothing was published, so the
+   next run sends the post again.
 
 ## 7. Enable sending and one scheduler
 

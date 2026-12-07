@@ -97,6 +97,16 @@ Set-Location $HOME\my-posts
 
 The dry run shows the queue and sends nothing: the example post is not approved and sending is off.
 
+### Update
+
+```bash
+git -C ~/autoposter pull
+~/.autoposter-venv/bin/python -m pip install ~/autoposter
+```
+
+On Windows: `git -C $HOME\autoposter pull`, then the same `pip install` line as in the install. Your storage folder
+is not touched.
+
 ## A post
 
 ```markdown
@@ -112,6 +122,17 @@ The text of the post.
 
 Change `approved: no` to `yes` when the post may go out. Sending as a whole is turned on by `post_send: yes` in
 `autoposter.yaml`.
+
+## Images and video
+
+Threads does not take a file from your computer: it downloads every image and video from a public address. So a post
+with media needs a place on the internet that Meta's servers can reach — your own site or server, or a file hosting
+that gives a direct link to the file. Put the link into the post as `![](https://example.com/video.mp4)`, or set
+`post_media_dir` and `post_media_url` in `autoposter.yaml` and embed local files. Text-only posts need none of this.
+
+`autoposter post check` opens the address from your computer only. If Threads then rejects the post with
+`ERROR UNKNOWN`, Meta could not download the file. A host in a country where Meta is blocked does not work, and
+neither does a file in a private repository — including the storage repository used with GitHub Actions.
 
 ## Where it runs
 

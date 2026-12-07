@@ -102,5 +102,14 @@ BREAK['p1/insights'] = 'temporary failure'
 st = run()
 ok(st['posts'][0]['stats']['views'] == 120 and 'p1' in st['errors'] and ('r1' in asked('insights')), 'one failed insight preserves cache without stopping others')
 BREAK.clear()
+T.STATUS_POLL_S = {'IMAGE': (0, 0, 1), 'VIDEO': (0, 0, 1)}
+T._get = lambda path, params=None, token=None: {'status': 'ERROR', 'error_message': 'UNKNOWN'}
+try:
+    T._ready(['box1'], True, 'token')
+    why = ''
+except RuntimeError as e:
+    why = str(e)
+ok('ERROR UNKNOWN' in why and 'could not download' in why and 'Meta' in why, 'a reasonless rejection says Meta could not download the media')
+T._get = fake_get
 print(f"\n{'FAILED: ' + str(len(FAILS)) if FAILS else str(COUNT[0]) + ' checks passed'}")
 sys.exit(1 if FAILS else 0)
