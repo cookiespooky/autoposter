@@ -22,8 +22,11 @@ def check(config, expected, label):
         published = storage / "posts" / "published"
         published.mkdir(parents=True)
         (published / "example.md").write_text(
-            "---\nlanguage: en\npublished_threads: https://threads.test/one\n---\nA post.\n", encoding="utf-8"
+            "---\nlanguage: en\nhypothesis: hypotheses/number-first.md\npublished_threads: https://threads.test/one\n---\n"
+            "A post.\n", encoding="utf-8"
         )
+        (storage / "notes").mkdir()
+        (storage / "notes" / "changes.md").write_text("one change", encoding="utf-8")
         (state / "threads.json").write_text(
             json.dumps({"fetched": "2030-01-01 10:00", "posts": [
                 {"text": "A post", "permalink": "https://threads.test/one", "stats": {"views": 10}},
@@ -46,6 +49,10 @@ check("content_language: [en, es]\n", "Write each draft in one of these content 
       "a configured language list is explicit")
 check("content_language: en\n", "en: 2 posts · median views 20",
       "feedback groups explicit and published-note statistics by post language")
+check("content_language: en\n", "- `hypotheses/number-first.md`: 1 posts · median views 10",
+      "feedback groups published posts by the hypothesis named in their notes")
+check("context_files: [notes/changes.md, notes/absent.md]\n", "- `notes/changes.md`\n- `notes/absent.md` (missing)",
+      "feedback lists the owner's context files and marks missing ones")
 check("", "Infer the draft language from the account profile and previous posts",
       "a missing content_language is inferred from account evidence")
 

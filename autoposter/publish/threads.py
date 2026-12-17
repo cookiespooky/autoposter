@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Threads publishing, account statistics, engagement summaries, and viral-post exports."""
+"""Threads publishing, account statistics, engagement summaries, viral-post exports, and keyword auto-replies.
+
+    autoposter threads [summary|authorize|check|fetch|viral|engaged|exchange|refresh] [--account <name>]
+    autoposter threads autoreply [--dry-run] [--account <name>]
+    autoposter threads autoreply mark <comment-id> <reply-id|no>
+"""
 import datetime
 import json
 import os
@@ -142,8 +147,25 @@ def _ready(boxes, video, token):
             elif status == 'PUBLISHED':
                 raise Unknown(f'container {box} is already published although threads_publish was not called')
 
+LINK_LINE = re.compile(r'(?:https?://)?(?:[\w-]+\.)+[a-z]{2,}(?:/\S*)?', re.I)
+
+def split_link(text):
+    """A text post whose last line is a lone link: return the text without it and the link with a scheme, so Threads
+    shows the link as a preview card and not as bare text. Otherwise return the text unchanged and no link."""
+    lines = text.rstrip().split('\n')
+    last = lines[-1].strip()
+    rest = '\n'.join(lines[:-1]).rstrip()
+    if len(lines) < 2 or not rest or not LINK_LINE.fullmatch(last):
+        return (text, None)
+    return (rest, last if re.match('https?://', last, re.I) else f'https://{last}')
+
 def _container(text, media, reply_to, token):
+    link = None
+    if not media:
+        (text, link) = split_link(text)
     params = {'text': text}
+    if link:
+        params['link_attachment'] = link
     if reply_to:
         params['reply_to_id'] = reply_to
     video = any((is_video(u) for u in media))
@@ -616,6 +638,12 @@ def main(argv=None):
     (account, args) = split_account(list(sys.argv[1:] if argv is None else argv))
     use(account)
     cmd = (args or ['summary'])[0]
+    if cmd == 'autoreply':
+        import autoreply
+        try:
+            return autoreply.main(args[1:], account)
+        except RuntimeError as e:
+            raise SystemExit(f'Threads API: {e}')
     commands = {'authorize': authorize, 'check': check, 'fetch': fetch, 'exchange': exchange, 'refresh': refresh, 'summary': summary, 'viral': export_viral, 'engaged': engaged}
     if cmd not in commands:
         raise SystemExit(__doc__)

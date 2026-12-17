@@ -23,6 +23,9 @@ You stay the editor: the model writes drafts, you decide what goes out.
 6. **Next batch.** It writes a brief for the model: what took off, what did not, which hypotheses it supports.
    The model proposes new drafts, and the loop starts again from step 2.
 
+Optionally, Autoposter answers comments that contain a keyword under your recent posts with a reply you approved
+beforehand — for a «comment the word and get the link» post (Threads cannot send direct messages through its API).
+
 This release publishes to Threads only; one or several Threads accounts.
 
 ## Your language

@@ -392,7 +392,14 @@ def main(argv=None):
     if cmd in ('-h', '--help') or cmd not in ('list', 'check', 'run', 'mark'):
         raise SystemExit(__doc__)
     if cmd == 'run':
-        run(dry='--dry' in args)
+        try:
+            run(dry='--dry' in args)
+        finally:
+            import autoreply  # keyword replies ride on the queue's schedule; their failures never fail the queue
+            try:
+                autoreply.scheduled_runs(dry='--dry' in args)
+            except Exception as e:
+                print(f'autoreply: {e}', file=sys.stderr)
     elif cmd == 'mark':
         if len(args) != 4:
             raise SystemExit('autoposter post mark "<note>" <network> <url|no>')

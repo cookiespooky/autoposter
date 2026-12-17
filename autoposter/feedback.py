@@ -25,8 +25,8 @@ def _views(post):
     return (post.get("stats") or {}).get("views")
 
 
-def _published_languages(network):
-    """Map published permalinks to the language recorded in their post notes."""
+def _published_notes(network):
+    """Map published permalinks to the frontmatter of their post notes."""
     posts_dir = path("posts", "posts")
     found = {}
     if not posts_dir.is_dir():
@@ -35,10 +35,22 @@ def _published_languages(network):
         match = re.match(r"---\n(.*?)\n---", note.read_text(encoding="utf-8"), re.S)
         front = _parse(match.group(1)) if match else {}
         permalink = str(front.get(f"published_{network}") or "").strip()
-        language = str(front.get("language") or "").strip()
-        if permalink and language:
-            found[permalink] = language
+        if permalink:
+            found[permalink] = front
     return found
+
+
+def _published_languages(network):
+    """Map published permalinks to the language recorded in their post notes."""
+    return {link: str(front.get("language") or "").strip()
+            for link, front in _published_notes(network).items() if str(front.get("language") or "").strip()}
+
+
+def _context_files():
+    """Extra files the owner wants the model to read before the next batch (`context_files` in autoposter.yaml)."""
+    listed = cfg.get("context_files") or []
+    listed = listed if isinstance(listed, list) else [listed]
+    return [VAULT / str(item).strip() for item in listed if str(item).strip()]
 
 
 def build(network):
@@ -78,8 +90,25 @@ def build(network):
         lines += ["", "## Results by content language", ""]
         for language_name, views in sorted(by_language.items()):
             lines.append(f"- {language_name}: {len(views)} posts · median views {statistics.median(views):g}")
+    notes = _published_notes(network)
+    by_hypothesis = {}
+    for post in posts:
+        front = notes.get(str(post.get("permalink") or "")) or {}
+        name = str(front.get("hypothesis") or "").strip()
+        if name:
+            by_hypothesis.setdefault(name, []).append(_views(post))
+    if by_hypothesis:
+        lines += ["", "## Results by hypothesis", ""]
+        for name, views in sorted(by_hypothesis.items()):
+            lines.append(f"- `{name}`: {len(views)} posts · median views {statistics.median(views):g}")
     lines += ["", "## Open hypotheses", ""]
     lines += [f"- `{item.relative_to(VAULT)}`" for item in hypotheses] or ["- No hypothesis files yet."]
+    context = _context_files()
+    if context:
+        lines += ["", "## Also read before writing", ""]
+        for item in context:
+            shown = item.relative_to(VAULT) if item.is_relative_to(VAULT) else item
+            lines.append(f"- `{shown}`" + ("" if item.is_file() else " (missing)"))
     lines += [
         "", "## Task for the model", "", language_rule,
         "Read `profile/`, `rules/`, the hypothesis files above, and the full statistics file. ",

@@ -111,5 +111,13 @@ except RuntimeError as e:
     why = str(e)
 ok('ERROR UNKNOWN' in why and 'could not download' in why and 'Meta' in why, 'a reasonless rejection says Meta could not download the media')
 T._get = fake_get
+# A lone link on the last line becomes a preview card (link_attachment) and leaves the text.
+(t, l) = T.split_link('I start: skills for models:\nexample.github.io/sales/path?utm_source=threads&utm_content=a1')
+ok(t == 'I start: skills for models:' and l == 'https://example.github.io/sales/path?utm_source=threads&utm_content=a1', 'a lone last-line link becomes link_attachment with a scheme')
+ok(T.split_link('Text\nhttps://example.com/a') == ('Text', 'https://example.com/a'), 'a link with a scheme is kept as is')
+ok(T.split_link('See example.com/a for more') == ('See example.com/a for more', None), 'a link inside a sentence stays in the text')
+ok(T.split_link('example.com/a') == ('example.com/a', None), 'a post that is only a link keeps it in the text')
+ok(T.split_link('Line one\nnot a link here') == ('Line one\nnot a link here', None), 'a plain last line is untouched')
+
 print(f"\n{'FAILED: ' + str(len(FAILS)) if FAILS else str(COUNT[0]) + ' checks passed'}")
 sys.exit(1 if FAILS else 0)

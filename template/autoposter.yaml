@@ -4,6 +4,7 @@ content_language: en
 # Paths are relative to this storage folder.
 posts: posts
 hypotheses: hypotheses
+autoreplies: autoreplies
 threads_viral: statistics/threads/viral
 state: .autoposter/state
 keys_dir: .autoposter/keys
@@ -13,6 +14,12 @@ post_send: no
 approval_mode: explicit
 post_late_hours: 12
 minimum_post_interval_minutes: 30
+
+# Replies to comments with a keyword (docs/technical.md, «Auto-replies»); rules need approved: yes too.
+threads_autoreply_per_run: 10
+threads_autoreply_per_day: 100
+threads_autoreply_pause_seconds: 20
+threads_autoreply_every_minutes: 15
 
 # Dangerous options. Keep all of them off unless the owner accepts the warning.
 allow_unapproved: no

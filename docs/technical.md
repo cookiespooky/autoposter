@@ -13,6 +13,8 @@ autoposter post mark <note> <network> <url|no>
 
 autoposter threads [summary] [--account <name>]
 autoposter threads authorize|check|fetch|viral|engaged|exchange|refresh [--account <name>]
+autoposter threads autoreply [--dry-run] [--account <name>]
+autoposter threads autoreply mark <comment-id> <reply-id|no>
 
 autoposter feedback threads
 ```
@@ -50,6 +52,7 @@ The file is a flat YAML subset: `key: value` and one-line lists `[a, b]`.
 | `threads_viral_<account>` | viral-note folder for a named Threads account | `threads/viral-<account>` |
 | `state` | state, journals, fetched statistics, and briefs | `.autoposter/state` |
 | `keys_dir` | local secret files | `.autoposter/keys` |
+| `context_files` | one-line list of extra files the next-batch brief tells the model to read, e.g. `[experiment/changes.md, experiment/funnel.md]` | `[]` |
 | `post_send` | storage-wide permission to send (`yes`/`no`) | `no` |
 | `approval_mode` | `explicit` requires `approved: yes`; `publish_field` is the Life OS compatibility mode | `explicit` |
 | `post_late_hours` | refuse a post later than this | `12` |
@@ -61,6 +64,11 @@ The file is a flat YAML subset: `key: value` and one-line lists `[a, b]`.
 | `post_media_dir` | local root of media exposed at `post_media_url` | unset |
 | `post_media_url` | public base URL corresponding to `post_media_dir` | empty |
 | `post_media_deny` | media base names that must never be published | `[]` |
+| `autoreplies` | folder containing auto-reply rule notes | `autoreplies` |
+| `threads_autoreply_per_run` | most auto-replies in one run | `10` |
+| `threads_autoreply_per_day` | most auto-replies in 24 hours (capped at 900; Meta allows 1000) | `100` |
+| `threads_autoreply_pause_seconds` | pause between two auto-replies | `20` |
+| `threads_autoreply_every_minutes` | how often `post run` checks comments | `15` |
 
 Under `AUTOPOSTER_LIFEOS=1`, missing compatibility settings preserve the old Life OS behavior:
 `approval_mode: publish_field`, no new interval guard, and no repeated-link guard. Explicit config values win.
@@ -91,9 +99,14 @@ A follow-up comment under the first part.
 ```
 
 `publish` uses local time. Without it, the file is a draft. `language` records the one content language used by this
-post and enables per-language feedback statistics. `account` selects a named Threads token and may only be used
+post and enables per-language feedback statistics. `hypothesis` names the hypothesis note the post tests;
+`autoposter feedback` groups published posts by it. Other unknown keys are kept and ignored. `account` selects a named Threads token and may only be used
 with Threads. In Threads, `---` creates a reply chain. `--- comment` replies to the first post; `after N min`
 or `after N sec` delays that part, up to 15 minutes. Other networks join the parts into one post.
+
+In Threads, a text part whose last line is a lone link (`example.com/page` or `https://…`) is sent with that link as
+`link_attachment`: the line leaves the text and the post shows a preview card, as when a link is pasted in the app.
+A link inside a sentence stays in the text. The card is built from the page's Open Graph tags.
 
 Threads media may be embedded as `![[path/image.jpg]]` or `![](https://...)`. One item creates an image or video
 post; several items create a carousel in order, up to 20 mixed items. Images are JPEG/PNG up to 8 MB. Videos are
@@ -118,6 +131,51 @@ autoposter post mark <note> <network> no
 ```
 
 The first records success; `no` confirms that nothing was published and permits the next run to retry.
+
+## Auto-replies
+
+The Threads API cannot send direct messages, but it can publish a reply under a comment. An auto-reply rule answers
+comments that contain a keyword under your own recent posts — for a «comment the word and get the link» post. Each
+rule is a note in `autoreplies/`:
+
+```markdown
+---
+approved: yes
+words: [guide, checklist]
+days: 7
+posts: []
+account: secondary
+---
+
+Here it is: https://example.com/guide
+
+---
+
+Sent — the guide is at https://example.com/guide
+```
+
+`words` match whole words, case-insensitive. `days` limits the rule to posts published in the last N days (default 7);
+`posts` names the posts instead (ids, shortcodes or links). `account` selects a named Threads token. The body holds
+reply variants separated by `---`, each up to 500 characters; they are used in turn, so identical replies do not pile
+up under one post. Whether Threads lowers the reach of repeated replies with a link is unknown: write variants
+in different words, and not every one needs the link.
+
+A reply is sent only when the rule has `approved: yes` and `post_send: yes` is set. Each comment gets at most one
+reply, each person at most one per post; your own comments are skipped. `autoposter threads autoreply --dry-run`
+shows what would be answered, unapproved rules included, and sends nothing.
+
+`post run` checks comments after the queue, at most once in `threads_autoreply_every_minutes`, for every account with
+an approved rule, so the schedulers below need no change; a failure there never fails the queue. Run
+`autoposter threads autoreply` to check at once.
+
+The journal is `<state>/threads-autoreply.json` (`threads-autoreply-<account>.json`). A refusal from Meta is recorded
+as `failed`, is not retried, and stops the run: a refusal may be a spam or rate signal. If no answer arrived, the comment is recorded as `unknown` and is never retried
+blindly; check it in Threads, then:
+
+```text
+autoposter threads autoreply mark <comment-id> <reply-id>
+autoposter threads autoreply mark <comment-id> no
+```
 
 ## Secrets and environment
 
