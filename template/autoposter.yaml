@@ -6,6 +6,7 @@ posts: posts
 hypotheses: hypotheses
 autoreplies: autoreplies
 threads_viral: statistics/threads/viral
+telegram_viral: statistics/telegram/viral
 state: .autoposter/state
 keys_dir: .autoposter/keys
 
@@ -29,6 +30,8 @@ actions_auto_refresh_tokens: no
 
 # Network-specific public settings; secrets go to .autoposter/keys or Actions secrets.
 threads_app_id: ""
+# Public Telegram channel name without @; its bot's key goes to .autoposter/keys/telegram-post-token.
+telegram_channel: ""
 threads_redirect_uri: https://localhost/
 post_media_dir: media
 post_media_url: ""

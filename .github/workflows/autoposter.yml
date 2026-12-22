@@ -33,11 +33,14 @@ jobs:
         env:
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
           THREADS_APP_SECRET: ${{ secrets.THREADS_APP_SECRET }}
+          TELEGRAM_POST_TOKEN: ${{ secrets.TELEGRAM_POST_TOKEN }}
         run: |
           mkdir -p .autoposter/keys
           umask 077
           printf '%s' "$THREADS_TOKEN" > .autoposter/keys/threads-token
           printf '%s' "$THREADS_APP_SECRET" > .autoposter/keys/threads-app-secret
+          # Optional: only a storage that posts to a Telegram channel defines this secret.
+          if [ -n "$TELEGRAM_POST_TOKEN" ]; then printf '%s' "$TELEGRAM_POST_TOKEN" > .autoposter/keys/telegram-post-token; fi
       - name: Publish approved queue
         if: steps.storage.outputs.ready == 'yes'
         run: autoposter post run --json

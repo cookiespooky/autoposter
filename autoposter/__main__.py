@@ -11,15 +11,23 @@ from . import _path  # noqa: F401
 import networks  # noqa: E402
 
 
+_TITLES = {"vk": "VK", "telegram": "Telegram channel", "instagram": "Instagram"}
+
+
 def _social():
-    return any(n != "threads" for n in networks.enabled())
+    return bool(networks.social())
+
+
+def _social_names():
+    names = [_TITLES[n] for n in networks.social()]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + ", and " + names[-1]
 
 
 COMMANDS = {"post", "threads", "social", "feedback"} if _social() else {"post", "threads", "feedback"}
 
 
 def _help():
-    social = "social     VK, Telegram channel, and Instagram publishing and statistics\n" if _social() else ""
+    social = f"social     {_social_names()} publishing and statistics\n" if _social() else ""
     return f"""usage: autoposter <{'|'.join(c for c in ('post', 'threads', 'social', 'feedback') if c in COMMANDS)}> [arguments] [--json]
 
 post       approval-first queue: list, check, run --dry-run, mark

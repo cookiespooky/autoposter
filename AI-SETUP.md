@@ -26,7 +26,9 @@ facts or figures. Every generated post remains `approved: no`.
 
 ## 3. Connect Threads
 
-This release publishes to Threads only. If the owner asks about other networks, say they are not in this release.
+This release publishes to Threads and to a public Telegram channel. Ask which of them the owner wants; for Telegram
+only, skip sections 4 and 5 and go to «Connect a Telegram channel» below. If the owner asks about other networks, say
+they are not in this release.
 `autoposter threads authorize` asks for everything it needs and saves the keys itself (section 4); afterwards
 `autoposter threads check` confirms the account. Never copy a token into output.
 
@@ -100,7 +102,23 @@ For a second Threads account add it as another tester (steps 4–5) and run
   the terminal.
 
 For GitHub Actions run steps 1–9 on a computer first, then put the token and the app secret into the repository's
-Secrets `THREADS_TOKEN` and `THREADS_APP_SECRET` and delete the local copies if the computer is not the owner's.
+Secrets `THREADS_TOKEN` and `THREADS_APP_SECRET` (and `TELEGRAM_POST_TOKEN` for a channel) and delete the local copies if the computer is not the owner's.
+
+### Connect a Telegram channel
+
+Skip this if the owner does not post to Telegram.
+
+1. The channel must be public: Autoposter reads its statistics from `t.me/s/<name>`. Ask for its public name and save
+   it without `@` as `telegram_channel` in `autoposter.yaml`.
+2. The owner creates a bot in @BotFather, adds it to the channel as an administrator with the right to post, and puts
+   the bot's key into `.autoposter/keys/telegram-post-token` themselves. Never ask for the key in chat.
+3. Run `autoposter social check telegram`: it names the bot and the channel and says whether the bot can publish.
+4. If the channel already has posts, run `autoposter social fetch telegram`, `autoposter social viral telegram` and
+   `autoposter feedback telegram`, and learn the channel from them as section 5 describes for Threads.
+
+A Telegram post is one message: the parts of a note are joined, the limit is 4096 characters, or 1024 under a
+picture from `image:` (a local file is fine). Inline images and video are for Threads only: a post with them needs a
+separate note for Telegram.
 
 ## 5. Read the account
 
@@ -154,7 +172,8 @@ Actions Secrets; the standard `GITHUB_TOKEN` does not have that permission.
 
 ## 8. Continue the statistics loop
 
-Run `autoposter threads fetch`, `viral`, and `autoposter feedback threads`. Read the generated brief, profile, rules, and hypotheses,
+Run `autoposter threads fetch`, `viral`, and `autoposter feedback threads` (for the channel:
+`autoposter social fetch telegram`, `autoposter social viral telegram`, `autoposter feedback telegram`). Read the generated brief, profile, rules, and hypotheses,
 then propose another small batch in `content_language`, again with `approved: no`.
 
 Show the statistics the way the owner wants. Ask once how they like to see them (a short summary in the chat, a

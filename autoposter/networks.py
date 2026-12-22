@@ -1,6 +1,6 @@
 """Which networks this release offers.
 
-The first public release ships Threads only. VK, the Telegram channel and Instagram stay in the code, switched off:
+This release ships Threads and the Telegram channel. VK and Instagram stay in the code, switched off:
 to bring one back, add it to RELEASE. Life OS (AUTOPOSTER_LIFEOS=1) and development (AUTOPOSTER_ALL_NETWORKS=1)
 keep all four.
 """
@@ -8,7 +8,7 @@ keep all four.
 import os
 
 ALL = ("threads", "vk", "telegram", "instagram")
-RELEASE = ("threads",)
+RELEASE = ("threads", "telegram")
 
 
 def enabled():
@@ -19,6 +19,11 @@ def enabled():
 
 def hidden(network):
     return network in ALL and network not in enabled()
+
+
+def social():
+    """Networks of `autoposter social` in this run, in display order."""
+    return [n for n in ("vk", "telegram", "instagram") if n in enabled()]
 
 
 def not_in_release(network):

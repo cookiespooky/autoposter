@@ -5,7 +5,7 @@ from setuptools import find_packages, setup
 
 setup(
     name="autoposter",
-    version="0.1.0",
+    version="0.2.0",
     description="Approval-first social publishing queue with per-network feedback loops",
     python_requires=">=3.10",
     install_requires=["certifi"],

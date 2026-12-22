@@ -186,7 +186,7 @@ def tg(method, params=None, files=None):
 
 def telegram_check():
     ch = _tg_channel()
-    if not TOKENS["telegram"].exists():
+    if not _token_value("telegram"):
         return f"channel @{ch}: statistics come from t.me/s/{ch}; no bot token, so publishing is unavailable"
     me = tg("getMe")
     chat = tg("getChat", {"chat_id": "@" + ch})
@@ -451,17 +451,29 @@ def viral(net):
         print(f"  new note; rename it by meaning: {f.name}")
 
 
+def _help(nets):
+    refresh = "|refresh" if "instagram" in nets else ""
+    return (f"usage: autoposter social [check|fetch|summary|viral{refresh}] [{'|'.join(nets)}]\n\n"
+            "With no network, every configured one is processed. Publishing itself is done by autoposter post.\n"
+            "Settings and keys: docs/technical.md.")
+
+
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
-    if not any(n in networks.enabled() for n in NETS):
+    nets_here = networks.social()
+    if not nets_here:
         raise SystemExit("autoposter social: " + networks.not_in_release("VK, Telegram and Instagram"))
     if any(a in ("-h", "--help") for a in args):
-        raise SystemExit(__doc__)
+        raise SystemExit(_help(nets_here))
     cmd = args.pop(0) if args and args[0] in ("check", "fetch", "summary", "viral", "refresh") else "summary"
-    if args and args[0] not in NETS:
-        raise SystemExit(f"unknown network '{args[0]}'; choose from {', '.join(NETS)}; Threads uses autoposter threads")
-    nets = args[:1] or [n for n in NETS if configured(n)]
+    if args and networks.hidden(args[0]):
+        raise SystemExit(networks.not_in_release(args[0]))
+    if args and args[0] not in nets_here:
+        raise SystemExit(f"unknown network '{args[0]}'; choose from {', '.join(nets_here)}; Threads uses autoposter threads")
+    nets = args[:1] or [n for n in nets_here if configured(n)]
     if cmd == "refresh":
+        if "instagram" not in nets_here:
+            raise SystemExit(networks.not_in_release("instagram"))
         nets = ["instagram"]
     if not nets:
         raise SystemExit("no network is configured; see autoposter social --help")

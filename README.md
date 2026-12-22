@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-Autoposter keeps a queue of your Threads posts and publishes only what you have approved. After every batch
+Autoposter keeps a queue of your posts for Threads and a Telegram channel and publishes only what you have approved. After every batch
 it collects the statistics, finds the posts that did
 better than usual, and hands your AI model a short brief so it can propose the next batch.
 
@@ -26,7 +26,7 @@ You stay the editor: the model writes drafts, you decide what goes out.
 Optionally, Autoposter answers comments that contain a keyword under your recent posts with a reply you approved
 beforehand — for a «comment the word and get the link» post (Threads cannot send direct messages through its API).
 
-This release publishes to Threads only; one or several Threads accounts.
+This release publishes to Threads (one or several accounts) and to a public Telegram channel through your own bot.
 
 ## Your language
 
@@ -63,7 +63,7 @@ Read AI-SETUP.md and help me set up Autoposter. Go one step at a time and wait f
 Do not ask me to paste tokens into the chat, and do not publish anything without my explicit approval.
 ```
 
-It will check your computer, create your storage folder, connect Threads, read your published posts, fill in your
+It will check your computer, create your storage folder, connect Threads or your Telegram channel, read your published posts, fill in your
 profile from them and walk you through the first batch — without sending anything until you say so.
 
 ## What you need
@@ -71,7 +71,7 @@ profile from them and walk you through the first batch — without sending anyth
 - Claude Code or Codex;
 - Python 3.10 or newer and Git (or download this repository as a ZIP from GitHub);
 - a Mac or Windows 10/11 for the setup and the drafts; posts can go out from GitHub Actions while it is off;
-- a Threads account.
+- a Threads account, a public Telegram channel, or both.
 
 ## Install by hand
 
@@ -136,6 +136,17 @@ that gives a direct link to the file. Put the link into the post as `![](https:/
 `autoposter post check` opens the address from your computer only. If Threads then rejects the post with
 `ERROR UNKNOWN`, Meta could not download the file. A host in a country where Meta is blocked does not work, and
 neither does a file in a private repository — including the storage repository used with GitHub Actions.
+
+## Telegram channel
+
+A bot you create in [@BotFather](https://t.me/BotFather) publishes to the channel; make it an administrator of the
+channel with the right to post. Set `telegram_channel` in `autoposter.yaml` to the channel's public name without
+`@`, and put the bot's key into `.autoposter/keys/telegram-post-token`. Statistics (views) are read from the channel's
+public page, so the channel must be public.
+
+A Telegram post is one message: up to 4096 characters, or a picture from `image:` with a caption up to 1024. The picture
+may be a local file, no public hosting needed. Inline images and video are for Threads only, so a post with them
+goes to Telegram as a separate note.
 
 ## Where it runs
 

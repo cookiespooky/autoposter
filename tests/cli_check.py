@@ -51,12 +51,26 @@ with tempfile.TemporaryDirectory(prefix="autoposter-cli-check-") as tmp:
     ok("sending disabled" in result.stdout and "autoposter.yaml" in result.stdout,
        "standalone output is English by default and names its config")
 
-    # This release ships Threads only; VK, Telegram and Instagram stay in the code, switched off.
+    # This release ships Threads and the Telegram channel; VK and Instagram stay in the code, switched off.
     result = script("import autoposter.__main__ as m; raise SystemExit(m.main(['--help']))", storage)
-    ok("social" not in result.stdout and "VK" not in result.stdout, "help names no hidden network")
+    ok("social     Telegram channel publishing" in result.stdout and "VK" not in result.stdout
+       and "Instagram" not in result.stdout, "help names Telegram and no hidden network")
+    result = script("import autoposter.__main__ as m; raise SystemExit(m.main(['social', 'check', 'vk', '--json']))", storage)
+    ok(result.returncode != 0 and "not in this release: vk" in json.loads(result.stdout)["error"],
+       "social refuses a hidden network")
+    result = script("import autoposter.__main__ as m; raise SystemExit(m.main(['social', '--help', '--json']))", storage)
+    help_text = json.loads(result.stdout)["error"]
+    ok("telegram" in help_text and "vk" not in help_text and "refresh" not in help_text,
+       "social help lists only Telegram")
     result = script("import autoposter.__main__ as m; raise SystemExit(m.main(['social', 'check', '--json']))", storage)
-    ok(result.returncode == 2 and "not in this release" in json.loads(result.stdout)["error"],
-       "social is refused as not in this release")
+    ok(result.returncode != 0 and "no network is configured" in json.loads(result.stdout)["error"],
+       "social without telegram_channel says nothing is configured")
+    (storage / "posts" / "tg.md").write_text("---\npublish: 2030-01-15 10:00\nnetworks: [telegram]\napproved: yes\n---\n\nText.\n",
+                                              encoding="utf-8")
+    result = script("import autoposter._path; import post; post.queue()", storage)
+    ok("Telegram is not configured" in result.stdout and "not in this release" not in result.stdout,
+       "a Telegram post is accepted and asks for its channel and key")
+    (storage / "posts" / "tg.md").unlink()
     (storage / "posts" / "vk.md").write_text("---\npublish: 2030-01-15 10:00\nnetworks: [vk]\napproved: yes\n---\n\nText.\n",
                                               encoding="utf-8")
     result = script("import autoposter._path; import post; post.queue()", storage)

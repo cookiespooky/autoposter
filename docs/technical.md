@@ -16,7 +16,9 @@ autoposter threads authorize|check|fetch|viral|engaged|exchange|refresh [--accou
 autoposter threads autoreply [--dry-run] [--account <name>]
 autoposter threads autoreply mark <comment-id> <reply-id|no>
 
-autoposter feedback threads
+autoposter social [check|fetch|summary|viral] [telegram]
+
+autoposter feedback threads|telegram
 ```
 
 `threads authorize` signs in through Meta's authorization window (`threads_app_id`, `threads_redirect_uri`,
@@ -48,6 +50,8 @@ The file is a flat YAML subset: `key: value` and one-line lists `[a, b]`.
 | `hypotheses` | folder containing hypothesis notes | `hypotheses` |
 | `threads_app_id` | Threads app ID for `threads authorize` (not a secret); else `.autoposter/keys/threads-app-id`, which `threads authorize` asks for and writes | empty |
 | `threads_redirect_uri` | redirect address registered in the app for `threads authorize` | `https://localhost/` |
+| `telegram_channel` | public Telegram channel name without `@`; its page `t.me/s/<name>` gives the statistics | empty |
+| `telegram_viral` | Telegram viral-note folder | `statistics/telegram/viral` in the template |
 | `threads_viral` | Threads viral-note folder | `statistics/threads/viral` in the template |
 | `threads_viral_<account>` | viral-note folder for a named Threads account | `threads/viral-<account>` |
 | `state` | state, journals, fetched statistics, and briefs | `.autoposter/state` |
@@ -186,6 +190,7 @@ Secret files contain one unquoted line and should be mode 600:
 | Threads | `.autoposter/keys/threads-token` | `THREADS_TOKEN` in the storage `.env` |
 | named Threads account | `.autoposter/keys/threads-token-<account>` | — |
 | Threads authorize/exchange/refresh | `.autoposter/keys/threads-app-secret` | `THREADS_APP_SECRET` |
+| Telegram channel (the publishing bot) | `.autoposter/keys/telegram-post-token` | `TELEGRAM_POST_TOKEN` in the storage `.env` |
 
 The Threads token and app secret are taken from the process environment first, then from
 `.autoposter/keys/keys.env` and the storage `.env`, and from the file last. Public account identifiers stay in
@@ -241,7 +246,7 @@ scheduler for a storage folder.
 ### GitHub Actions
 
 Copy `template/` into the root of a private repository and keep `.github/workflows/autoposter.yml`. Define the
-secrets `THREADS_TOKEN` and `THREADS_APP_SECRET`. The workflow runs every 15 minutes, publishes approved due posts, and commits changed notes plus the journal.
+secrets `THREADS_TOKEN` and `THREADS_APP_SECRET`, and `TELEGRAM_POST_TOKEN` for a Telegram channel. The workflow runs every 15 minutes, publishes approved due posts, and commits changed notes plus the journal.
 
 With `actions_auto_refresh_tokens: no`, it warns when a token has at most ten days left. With `yes`, it refreshes
 only at that threshold and writes the new value back with `gh secret set`. Automatic refresh requires
@@ -260,8 +265,13 @@ The command can be selected explicitly with `AUTOPOSTER_BIN`. Autoposter contain
 
 ## Networks in this release
 
-This release offers Threads only. VK, the Telegram channel and Instagram stay in the code, switched off in
+This release offers Threads and the Telegram channel. VK and Instagram stay in the code, switched off in
 `autoposter/networks.py`: their commands, post `networks:` values and feedback are refused as not in this release.
+
+A Telegram post is sent by the bot as one plain-text message: the parts are joined with a blank line, up to 4096
+characters, or a photo from `image:` (a local file is uploaded, an address is passed on) with a caption up to 1024.
+Inline media are Threads-only and refused for a note that also names `telegram`. Statistics are the views shown on
+the channel's public page.
 To bring one back, add it to `RELEASE` there. Life OS (`AUTOPOSTER_LIFEOS=1`) and development
 (`AUTOPOSTER_ALL_NETWORKS=1`, set by the tests) keep all four.
 
